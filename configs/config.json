@@ -1,0 +1,53 @@
+{
+    "assignment": "Machine Learning Assignment 3",
+    "dataset": "CIFAR10",
+    "roll_no": "M26CSA016",
+    "seed": 26016,
+    "smoke_test": false,
+    "epochs": {
+        "classifiers_q1_q2": 30,
+        "memorisation_q1b": 150,
+        "autoencoders_q3": 30,
+        "linear_probes_q3c": 30
+    },
+    "model": {
+        "hidden_width_baseline_mlp": 256,
+        "hidden_width_memorisation_mlp": 1024,
+        "memorisation_subset": 10000,
+        "bottlenecks": [
+            32,
+            128,
+            512
+        ]
+    },
+    "autoencoder": {
+        "gaussian_noise_sigma": 0.2
+    },
+    "svm": {
+        "training_subset": 6000,
+        "C_values": [
+            0.01,
+            0.1,
+            1,
+            10,
+            100
+        ],
+        "max_iterations": 200000
+    },
+    "clustering": {
+        "candidate_cluster_counts": [
+            5,
+            8,
+            10,
+            12,
+            15,
+            20
+        ]
+    },
+    "output_directories": [
+        "figures",
+        "results",
+        "logs",
+        "checkpoints"
+    ]
+}
