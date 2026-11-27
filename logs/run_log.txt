@@ -1,0 +1,354 @@
+Roll no: M26CSA016 | seed: 26016 | smoke test: False
+Device: cuda | Tesla T4
+torch 2.14.1+cu130 | torchvision 0.29.1+cu130 | numpy 2.4.6 | sklearn 1.6.1
+train (45000, 3, 32, 32) | val (5000, 3, 32, 32) | test (10000, 3, 32, 32)
+train class counts: [4500, 4500, 4500, 4500, 4500, 4500, 4500, 4500, 4500, 4500]
+val class counts:   [500, 500, 500, 500, 500, 500, 500, 500, 500, 500]
+MEAN [0.4913 0.4819 0.4464] STD [0.247  0.2434 0.2616]
+
+FAIRNESS CRITERION (fixed before any experiment is run)
+ 1. same data: same 45000/5000 split, same inputs scaling, no augmentation for any model
+ 2. same optimiser and budget: AdamW (lr 1e-3, wd 1e-4), cosine schedule, batch 128, same number of epochs
+ 3. same normalisation layers: BatchNorm in both the MLP and the CNN, ReLU everywhere
+ 4. parameter budget: the CNN's parameter count must be within 10% of the MLP's
+ 5. model selection: best-validation-accuracy checkpoint only; test set touched only for the final report
+
+MLP-small : hidden 256  -> 856,074 params
+CNN       : width  77  -> 854,094 params  (-0.2% from MLP-small)
+MLP-large : hidden 864  -> 3,414,538 params  (4.0x MLP-small)
+--- training Q1a_MLP_small | parameters = 856,074
+  [Q1a_MLP_small] epoch   1/30 | train acc 0.5004 | val acc 0.4840 | val loss 1.4716 | 1s
+  [Q1a_MLP_small] epoch   5/30 | train acc 0.6438 | val acc 0.5380 | val loss 1.3106 | 4s
+  [Q1a_MLP_small] epoch  10/30 | train acc 0.7747 | val acc 0.5618 | val loss 1.3390 | 8s
+  [Q1a_MLP_small] epoch  15/30 | train acc 0.8713 | val acc 0.5502 | val loss 1.5355 | 12s
+  [Q1a_MLP_small] epoch  20/30 | train acc 0.9548 | val acc 0.5540 | val loss 1.7154 | 16s
+  [Q1a_MLP_small] epoch  25/30 | train acc 0.9800 | val acc 0.5550 | val loss 1.8491 | 20s
+  [Q1a_MLP_small] epoch  30/30 | train acc 0.9834 | val acc 0.5532 | val loss 1.8842 | 24s
+--- training Q1a_CNN_matched | parameters = 854,094
+  [Q1a_CNN_matched] epoch   1/30 | train acc 0.6871 | val acc 0.6742 | val loss 0.9365 | 29s
+  [Q1a_CNN_matched] epoch   5/30 | train acc 0.8508 | val acc 0.7830 | val loss 0.6594 | 159s
+  [Q1a_CNN_matched] epoch  10/30 | train acc 0.9828 | val acc 0.8332 | val loss 0.5947 | 327s
+  [Q1a_CNN_matched] epoch  15/30 | train acc 1.0000 | val acc 0.8668 | val loss 0.5204 | 496s
+  [Q1a_CNN_matched] epoch  20/30 | train acc 1.0000 | val acc 0.8688 | val loss 0.5552 | 665s
+  [Q1a_CNN_matched] epoch  25/30 | train acc 1.0000 | val acc 0.8692 | val loss 0.5698 | 832s
+  [Q1a_CNN_matched] epoch  30/30 | train acc 1.0000 | val acc 0.8690 | val loss 0.5766 | 1001s
+--- training Q1a_MLP_large | parameters = 3,414,538
+  [Q1a_MLP_large] epoch   1/30 | train acc 0.4880 | val acc 0.4726 | val loss 1.4935 | 1s
+  [Q1a_MLP_large] epoch   5/30 | train acc 0.6586 | val acc 0.5376 | val loss 1.3196 | 4s
+  [Q1a_MLP_large] epoch  10/30 | train acc 0.8532 | val acc 0.5458 | val loss 1.4494 | 9s
+  [Q1a_MLP_large] epoch  15/30 | train acc 0.9550 | val acc 0.5608 | val loss 1.8154 | 13s
+  [Q1a_MLP_large] epoch  20/30 | train acc 0.9975 | val acc 0.5692 | val loss 2.1512 | 18s
+  [Q1a_MLP_large] epoch  25/30 | train acc 0.9999 | val acc 0.5648 | val loss 2.3342 | 22s
+  [Q1a_MLP_large] epoch  30/30 | train acc 1.0000 | val acc 0.5678 | val loss 2.3611 | 27s
+=== Q1(a) comparison table (train/val at best-val epoch, test = final) ===
+                model  params  best_epoch  train_acc  val_acc  test_acc  train_val_gap
+            MLP-small  856074          12     0.8202   0.5644    0.5499         0.2558
+  CNN (param-matched)  854094          28     1.0000   0.8710    0.8673         0.1290
+MLP-large (4x params) 3414538          23     0.9998   0.5724    0.5717         0.4274
+
+4x more parameters improve the MLP by 2.18 points on test.
+A parameter-matched CNN improves it by 31.74 points on test.
+-> capacity alone explains 7% of the CNN's advantage.
+--- memorisation run, fraction of random labels p = 0.0
+  [p=0.0] epoch   1 | train acc 0.439 | val acc 0.399
+  [p=0.0] epoch  25 | train acc 0.953 | val acc 0.452
+  [p=0.0] epoch  50 | train acc 1.000 | val acc 0.485
+  [p=0.0] epoch  75 | train acc 1.000 | val acc 0.484
+  [p=0.0] epoch 100 | train acc 1.000 | val acc 0.487
+  [p=0.0] epoch 125 | train acc 1.000 | val acc 0.486
+  [p=0.0] epoch 150 | train acc 1.000 | val acc 0.486
+--- memorisation run, fraction of random labels p = 0.5
+  [p=0.5] epoch   1 | train acc 0.263 | val acc 0.350
+  [p=0.5] epoch  25 | train acc 0.987 | val acc 0.286
+  [p=0.5] epoch  50 | train acc 1.000 | val acc 0.306
+  [p=0.5] epoch  75 | train acc 1.000 | val acc 0.303
+  [p=0.5] epoch 100 | train acc 1.000 | val acc 0.303
+  [p=0.5] epoch 125 | train acc 1.000 | val acc 0.298
+  [p=0.5] epoch 150 | train acc 1.000 | val acc 0.296
+--- memorisation run, fraction of random labels p = 1.0
+  [p=1.0] epoch   1 | train acc 0.138 | val acc 0.113
+  [p=1.0] epoch  25 | train acc 0.987 | val acc 0.088
+  [p=1.0] epoch  50 | train acc 1.000 | val acc 0.094
+  [p=1.0] epoch  75 | train acc 1.000 | val acc 0.091
+  [p=1.0] epoch 100 | train acc 1.000 | val acc 0.094
+  [p=1.0] epoch 125 | train acc 1.000 | val acc 0.093
+  [p=1.0] epoch 150 | train acc 0.288 | val acc 0.109
+=== Q1(b) memorisation summary ===
+ p_random_labels  params  peak_val_acc  peak_val_epoch  final_val_acc  memorisation_start_epoch  epoch_train_acc_99  final_train_acc  final_test_acc
+             0.0 4206602        0.4880             103         0.4856                       NaN                  21           1.0000          0.4815
+             0.5 4206602        0.3638               3         0.2964                       6.0                  31           1.0000          0.2976
+             1.0 4206602        0.1184             149         0.1090                       5.0                  27           0.2876          0.1078
+
+p=0.5: validation accuracy peaked at epoch 3, BEFORE memorisation began (epoch 6) -> structure first, memorisation later.
+p=1.0: validation peak (epoch 149) is not earlier than memorisation start (epoch 5).
+=== Q2(a) CNN vs MLP ===
+              model  params  best_epoch  train_acc  val_acc  test_acc  train_val_gap            source
+          MLP-small  856074          12     0.8202   0.5644    0.5499         0.2558 reused from Q1(a)
+CNN (param-matched)  854094          28     1.0000   0.8710    0.8673         0.1290 reused from Q1(a)
+
+Parameter ratio CNN/MLP = 0.998 (criterion: within 10%)
+Observed: CNN beats the MLP by 31.74 points at (almost) equal parameters; 4x larger MLP only closes 7% of that gap.
+Proposed reason: The CNN's advantage comes from its spatial inductive bias (local connectivity and weight sharing): it can use which pixels are neighbours, while the MLP cannot.
+
+EXPECTATION (written before retraining):
+ - MLP: roughly unchanged. A fully connected layer has no notion of neighbourhood, so a fixed pixel permutation
+   only relabels input coordinates (statistically the same problem).
+ - CNN: clearly worse, because its local 3x3 filters now see unrelated pixels and weight sharing is meaningless.
+ - If the part (a) explanation is right, the CNN advantage should shrink strongly or vanish.
+
+--- training Q2b_MLP_perm | parameters = 856,074
+  [Q2b_MLP_perm] epoch   1/30 | train acc 0.5012 | val acc 0.4840 | val loss 1.4589 | 1s
+  [Q2b_MLP_perm] epoch   5/30 | train acc 0.6465 | val acc 0.5464 | val loss 1.2968 | 4s
+  [Q2b_MLP_perm] epoch  10/30 | train acc 0.7754 | val acc 0.5626 | val loss 1.3500 | 8s
+  [Q2b_MLP_perm] epoch  15/30 | train acc 0.8800 | val acc 0.5568 | val loss 1.5204 | 12s
+  [Q2b_MLP_perm] epoch  20/30 | train acc 0.9529 | val acc 0.5624 | val loss 1.7279 | 15s
+  [Q2b_MLP_perm] epoch  25/30 | train acc 0.9785 | val acc 0.5636 | val loss 1.8519 | 19s
+  [Q2b_MLP_perm] epoch  30/30 | train acc 0.9830 | val acc 0.5596 | val loss 1.8874 | 23s
+--- training Q2b_CNN_perm | parameters = 854,094
+  [Q2b_CNN_perm] epoch   1/30 | train acc 0.3348 | val acc 0.3370 | val loss 1.8206 | 34s
+  [Q2b_CNN_perm] epoch   5/30 | train acc 0.6303 | val acc 0.5372 | val loss 1.3321 | 168s
+  [Q2b_CNN_perm] epoch  10/30 | train acc 0.9676 | val acc 0.5466 | val loss 1.8131 | 337s
+  [Q2b_CNN_perm] epoch  15/30 | train acc 1.0000 | val acc 0.5640 | val loss 2.2963 | 506s
+  [Q2b_CNN_perm] epoch  20/30 | train acc 1.0000 | val acc 0.5680 | val loss 2.4554 | 675s
+  [Q2b_CNN_perm] epoch  25/30 | train acc 1.0000 | val acc 0.5660 | val loss 2.5474 | 844s
+  [Q2b_CNN_perm] epoch  30/30 | train acc 1.0000 | val acc 0.5660 | val loss 2.5658 | 1012s
+=== Q2(b) models trained and tested on pixel-permuted CIFAR10 ===
+               model  params  best_epoch  train_acc  val_acc  test_acc
+MLP-small (permuted)  856074          21     0.9604   0.5636    0.5474
+      CNN (permuted)  854094          20     1.0000   0.5680    0.5568
+
+MLP: clean 0.5499 -> permuted 0.5474 (change -0.25 points)
+CNN: clean 0.8673 -> permuted 0.5568 (change -31.05 points)
+CNN minus MLP advantage: clean +31.74 points -> permuted +0.94 points
+-> matches the expectation: MLP unaffected, CNN loses most of its advantage. Supports the spatial-structure explanation.
+Prediction: H2 (structure) -> grayscale-retrained CNN loses only a few points; drops concentrated in colour-cued classes (airplane, ship, frog, deer). H1 (colour) would give a large overall drop.
+--- training Q2c_CNN_gray | parameters = 854,094
+  [Q2c_CNN_gray] epoch   1/30 | train acc 0.6436 | val acc 0.6322 | val loss 1.0517 | 33s
+  [Q2c_CNN_gray] epoch   5/30 | train acc 0.8378 | val acc 0.7650 | val loss 0.7316 | 169s
+  [Q2c_CNN_gray] epoch  10/30 | train acc 0.9801 | val acc 0.8158 | val loss 0.6934 | 338s
+  [Q2c_CNN_gray] epoch  15/30 | train acc 1.0000 | val acc 0.8520 | val loss 0.5896 | 506s
+  [Q2c_CNN_gray] epoch  20/30 | train acc 1.0000 | val acc 0.8530 | val loss 0.6296 | 675s
+  [Q2c_CNN_gray] epoch  25/30 | train acc 1.0000 | val acc 0.8522 | val loss 0.6474 | 843s
+  [Q2c_CNN_gray] epoch  30/30 | train acc 1.0000 | val acc 0.8538 | val loss 0.6547 | 1011s
+--- training Q2c_MLP_gray | parameters = 856,074
+  [Q2c_MLP_gray] epoch   1/30 | train acc 0.4163 | val acc 0.4092 | val loss 1.6936 | 1s
+  [Q2c_MLP_gray] epoch   5/30 | train acc 0.5462 | val acc 0.4548 | val loss 1.5385 | 4s
+  [Q2c_MLP_gray] epoch  10/30 | train acc 0.6686 | val acc 0.4636 | val loss 1.5567 | 8s
+  [Q2c_MLP_gray] epoch  15/30 | train acc 0.7848 | val acc 0.4686 | val loss 1.6946 | 12s
+  [Q2c_MLP_gray] epoch  20/30 | train acc 0.8768 | val acc 0.4600 | val loss 1.8684 | 16s
+  [Q2c_MLP_gray] epoch  25/30 | train acc 0.9166 | val acc 0.4622 | val loss 1.9868 | 19s
+  [Q2c_MLP_gray] epoch  30/30 | train acc 0.9230 | val acc 0.4624 | val loss 2.0192 | 24s
+=== Q2(c) grayscale experiment: accuracy and confidence (test set) ===
+                                      condition  test_acc  mean_conf  conf_when_correct  conf_when_wrong    ECE
+              CNN trained colour, tested colour    0.8673     0.9508             0.9715           0.8151 0.0835
+CNN trained colour, tested gray (no retraining)    0.8103     0.9304             0.9595           0.8063 0.1201
+                  CNN trained gray, tested gray    0.8448     0.9378             0.9642           0.7939 0.0931
+              MLP trained colour, tested colour    0.5499     0.7020             0.7830           0.6031 0.1521
+                  MLP trained gray, tested gray    0.4688     0.6041             0.6897           0.5286 0.1353
+
+=== Q2(c) per-class CNN accuracy ===
+     class  colour  gray_noretrain  gray_retrained  drop_retrained
+  airplane   0.888           0.854           0.869           0.019
+automobile   0.934           0.914           0.929           0.005
+      bird   0.792           0.668           0.766           0.026
+       cat   0.728           0.776           0.704           0.024
+      deer   0.875           0.757           0.816           0.059
+       dog   0.815           0.738           0.790           0.025
+      frog   0.903           0.795           0.878           0.025
+     horse   0.898           0.827           0.870           0.028
+      ship   0.927           0.899           0.922           0.005
+     truck   0.913           0.875           0.904           0.009
+
+Of images the colour CNN got right, 7.7% become wrong in the gray CNN; of images it got wrong, 33.5% become right.
+Overall: colour CNN 0.8673 -> gray-retrained CNN 0.8448 (drop 2.25 points)
+Biggest per-class drops: [['deer', 0.059], ['horse', 0.028], ['bird', 0.026]]
+
+LINKING NUMBERS: (a) CNN-MLP gap on clean data +31.74 points | (b) same gap on pixel-permuted data +0.94 points | (c) CNN drop when colour is removed 2.25 points.
+--- training clean AE with bottleneck d = 32 | parameters = 464,227
+  [AE_d32] epoch   1/30 | train mse 0.03023 | val mse 0.01844 | 3s
+  [AE_d32] epoch   5/30 | train mse 0.01244 | val mse 0.01219 | 13s
+  [AE_d32] epoch  10/30 | train mse 0.01179 | val mse 0.01177 | 26s
+  [AE_d32] epoch  15/30 | train mse 0.01155 | val mse 0.01164 | 39s
+  [AE_d32] epoch  20/30 | train mse 0.01137 | val mse 0.01155 | 52s
+  [AE_d32] epoch  25/30 | train mse 0.01124 | val mse 0.01148 | 65s
+  [AE_d32] epoch  30/30 | train mse 0.01113 | val mse 0.01146 | 77s
+--- training clean AE with bottleneck d = 128 | parameters = 857,539
+  [AE_d128] epoch   1/30 | train mse 0.02897 | val mse 0.01571 | 3s
+  [AE_d128] epoch   5/30 | train mse 0.00779 | val mse 0.00733 | 13s
+  [AE_d128] epoch  10/30 | train mse 0.00558 | val mse 0.00551 | 26s
+  [AE_d128] epoch  15/30 | train mse 0.00503 | val mse 0.00505 | 40s
+  [AE_d128] epoch  20/30 | train mse 0.00482 | val mse 0.00480 | 53s
+  [AE_d128] epoch  25/30 | train mse 0.00472 | val mse 0.00484 | 66s
+  [AE_d128] epoch  30/30 | train mse 0.00466 | val mse 0.00473 | 79s
+--- training clean AE with bottleneck d = 512 | parameters = 2,430,787
+  [AE_d512] epoch   1/30 | train mse 0.02609 | val mse 0.01401 | 3s
+  [AE_d512] epoch   5/30 | train mse 0.00647 | val mse 0.00616 | 15s
+  [AE_d512] epoch  10/30 | train mse 0.00425 | val mse 0.00407 | 29s
+  [AE_d512] epoch  15/30 | train mse 0.00336 | val mse 0.00327 | 44s
+  [AE_d512] epoch  20/30 | train mse 0.00282 | val mse 0.00280 | 59s
+  [AE_d512] epoch  25/30 | train mse 0.00246 | val mse 0.00239 | 73s
+  [AE_d512] epoch  30/30 | train mse 0.00221 | val mse 0.00215 | 88s
+=== Q3(a) autoencoders (validation reconstruction error) ===
+ bottleneck_d  compression  total_params  encoder_params  best_epoch  val_mse  val_psnr_db
+           32         96.0        464227          231168          27 0.011448        19.41
+          128         24.0        857539          427872          28 0.004662        23.31
+          512          6.0       2430787         1214688          30 0.002146        26.68
+
+SELECTED clean AE (lowest validation MSE): d = 512
+Test reconstruction MSE of selected clean AE: 0.002161 (PSNR 26.65 dB)
+--- training DENOISING AE (d = 512), gaussian noise sigma = 0.20, no labels
+  [DAE] epoch   1/30 | train mse 0.02825 | val mse 0.01626 | 3s
+  [DAE] epoch   5/30 | train mse 0.00855 | val mse 0.00812 | 15s
+  [DAE] epoch  10/30 | train mse 0.00647 | val mse 0.00631 | 30s
+  [DAE] epoch  15/30 | train mse 0.00573 | val mse 0.00573 | 44s
+  [DAE] epoch  20/30 | train mse 0.00532 | val mse 0.00563 | 59s
+  [DAE] epoch  25/30 | train mse 0.00504 | val mse 0.00505 | 74s
+  [DAE] epoch  30/30 | train mse 0.00485 | val mse 0.00491 | 89s
+=== Q3(b) fixed CNN (from Q1a) on corrupted images and on reconstructions ===
+                                           classifier input  cnn_test_acc  mse_vs_clean
+                              clean test images (reference)        0.8673      0.000000
+                                      corrupted test images        0.1452      0.033297
+                       clean-AE reconstruction of corrupted        0.3723      0.006974
+                            DAE reconstruction of corrupted        0.4296      0.004894
+clean-AE reconstruction of clean (AE information loss only)        0.6031      0.002161
+                                DAE reconstruction of clean        0.4499      0.004623
+
+Corruption costs the classifier 72.21 points. The DAE recovers 39% of that loss (clean AE: 31%).
+Remaining gap to clean-image accuracy after denoising: 43.77 points.
+  probe done: clean AE d=32 {'train_acc': 0.354, 'val_acc': 0.3748, 'test_acc': 0.3562, 'weight_decay': 0.01}
+  probe done: clean AE d=128 {'train_acc': 0.3893, 'val_acc': 0.394, 'test_acc': 0.3809, 'weight_decay': 0.01}
+  probe done: clean AE d=512 {'train_acc': 0.4661, 'val_acc': 0.4512, 'test_acc': 0.4434, 'weight_decay': 0.0001}
+  probe done: denoising AE d=512 {'train_acc': 0.508, 'val_acc': 0.5042, 'test_acc': 0.4915, 'weight_decay': 0.0}
+  probe done: random untrained encoder d=512 {'train_acc': 0.4622, 'val_acc': 0.4332, 'test_acc': 0.4256, 'weight_decay': 0.0}
+=== Q3(c) reconstruction quality vs class information (linear probe) ===
+                representation  dim  encoder_params  test_recon_mse  train_acc  val_acc  test_acc  weight_decay
+                 clean AE d=32   32          231168        0.011488     0.3540   0.3748    0.3562        0.0100
+                clean AE d=128  128          427872        0.004689     0.3893   0.3940    0.3809        0.0100
+                clean AE d=512  512         1214688        0.002161     0.4661   0.4512    0.4434        0.0001
+            denoising AE d=512  512         1214688        0.004623     0.5080   0.5042    0.4915        0.0000
+random untrained encoder d=512  512         1214688             NaN     0.4622   0.4332    0.4256        0.0000
+             raw pixels (3072) 3072               0        0.000000     0.3624   0.3392    0.3297        0.0100
+
+Ranking by reconstruction (best first): ['clean AE d=512', 'clean AE d=128', 'clean AE d=32']
+Ranking by class information (best first): ['clean AE d=512', 'clean AE d=128', 'clean AE d=32']
+Rankings agree.
+  clean AE d=32 -> clean AE d=128: reconstruction MSE x0.41, probe test acc +2.47 points
+  clean AE d=128 -> clean AE d=512: reconstruction MSE x0.46, probe test acc +6.25 points
+Denoising AE vs clean AE at the same d: recon MSE (clean test) 0.004623 vs 0.002161 | probe test acc 0.4915 vs 0.4434
+Representation fixed for Q4: clean AE bottleneck, d = 512 (best validation probe accuracy among clean AEs)
+Q4 representation dim = 512 | SVM training subset = 6000 images ([600, 600, 600, 600, 600, 600, 600, 600, 600, 600] per class)
+   {'kernel': 'linear', 'C': 0.01, 'train_acc': 0.6285, 'val_acc': 0.4026, 'sv_frac': np.float64(0.9002), 'converged': True, 'fit_seconds': 19.6}
+   {'kernel': 'linear', 'C': 0.1, 'train_acc': 0.747, 'val_acc': 0.3846, 'sv_frac': np.float64(0.8622), 'converged': True, 'fit_seconds': 26.8}
+   {'kernel': 'linear', 'C': 1, 'train_acc': 0.849, 'val_acc': 0.3728, 'sv_frac': np.float64(0.8485), 'converged': False, 'fit_seconds': 42.1}
+   {'kernel': 'linear', 'C': 10, 'train_acc': 0.876, 'val_acc': 0.3616, 'sv_frac': np.float64(0.9145), 'converged': False, 'fit_seconds': 53.9}
+   {'kernel': 'linear', 'C': 100, 'train_acc': 0.793, 'val_acc': 0.3476, 'sv_frac': np.float64(0.9327), 'converged': False, 'fit_seconds': 54.6}
+   {'kernel': 'poly3', 'C': 0.01, 'train_acc': 0.2003, 'val_acc': 0.148, 'sv_frac': np.float64(1.0), 'converged': True, 'fit_seconds': 29.7}
+   {'kernel': 'poly3', 'C': 0.1, 'train_acc': 0.3215, 'val_acc': 0.1826, 'sv_frac': np.float64(0.9975), 'converged': True, 'fit_seconds': 28.8}
+   {'kernel': 'poly3', 'C': 1, 'train_acc': 0.7525, 'val_acc': 0.2874, 'sv_frac': np.float64(0.9828), 'converged': True, 'fit_seconds': 27.8}
+   {'kernel': 'poly3', 'C': 10, 'train_acc': 0.9792, 'val_acc': 0.3666, 'sv_frac': np.float64(0.9668), 'converged': True, 'fit_seconds': 28.1}
+   {'kernel': 'poly3', 'C': 100, 'train_acc': 0.9995, 'val_acc': 0.38, 'sv_frac': np.float64(0.9645), 'converged': True, 'fit_seconds': 28.4}
+   {'kernel': 'rbf', 'C': 0.01, 'train_acc': 0.3343, 'val_acc': 0.2994, 'sv_frac': np.float64(1.0), 'converged': True, 'fit_seconds': 50.3}
+   {'kernel': 'rbf', 'C': 0.1, 'train_acc': 0.4335, 'val_acc': 0.3654, 'sv_frac': np.float64(0.9945), 'converged': True, 'fit_seconds': 45.5}
+   {'kernel': 'rbf', 'C': 1, 'train_acc': 0.8358, 'val_acc': 0.4734, 'sv_frac': np.float64(0.9728), 'converged': True, 'fit_seconds': 43.0}
+   {'kernel': 'rbf', 'C': 10, 'train_acc': 0.9985, 'val_acc': 0.4806, 'sv_frac': np.float64(0.9795), 'converged': True, 'fit_seconds': 45.8}
+   {'kernel': 'rbf', 'C': 100, 'train_acc': 1.0, 'val_acc': 0.479, 'sv_frac': np.float64(0.9812), 'converged': True, 'fit_seconds': 46.6}
+=== Q4(a) complete C and kernel sweep (selection uses validation only) ===
+kernel      C  train_acc  val_acc  sv_frac  converged  fit_seconds
+linear   0.01     0.6285   0.4026   0.9002       True         19.6
+linear   0.10     0.7470   0.3846   0.8622       True         26.8
+linear   1.00     0.8490   0.3728   0.8485      False         42.1
+linear  10.00     0.8760   0.3616   0.9145      False         53.9
+linear 100.00     0.7930   0.3476   0.9327      False         54.6
+ poly3   0.01     0.2003   0.1480   1.0000       True         29.7
+ poly3   0.10     0.3215   0.1826   0.9975       True         28.8
+ poly3   1.00     0.7525   0.2874   0.9828       True         27.8
+ poly3  10.00     0.9792   0.3666   0.9668       True         28.1
+ poly3 100.00     0.9995   0.3800   0.9645       True         28.4
+   rbf   0.01     0.3343   0.2994   1.0000       True         50.3
+   rbf   0.10     0.4335   0.3654   0.9945       True         45.5
+   rbf   1.00     0.8358   0.4734   0.9728       True         43.0
+   rbf  10.00     0.9985   0.4806   0.9795       True         45.8
+   rbf 100.00     1.0000   0.4790   0.9812       True         46.6
+
+SELECTED by validation only: kernel = rbf, C = 10.0 (val acc 0.4806, train acc 0.9985, SV fraction 0.980)
+FINAL TEST ACCURACY of the selected SVM: 0.4688
+  linear | smallest C: train 0.628 val 0.403 SV 0.90 | largest C: train 0.793 val 0.348 SV 0.93 | max train-val gap 0.514
+  poly3  | smallest C: train 0.200 val 0.148 SV 1.00 | largest C: train 1.000 val 0.380 SV 0.96 | max train-val gap 0.620
+  rbf    | smallest C: train 0.334 val 0.299 SV 1.00 | largest C: train 1.000 val 0.479 SV 0.98 | max train-val gap 0.521
+Three most confused class pairs on the test set: [('cat', 'dog', np.float64(0.202)), ('automobile', 'truck', np.float64(0.19)), ('bird', 'deer', np.float64(0.154))]
+=== Q4(b) difficult pairs: SVM scores, support vectors and geometry ===
+               pair  multiclass_confusion_rate  errors_a_to_b  errors_b_to_a  binary_pair_error_rate  mean_abs_score_correct  mean_abs_score_wrong  pair_support_vectors  bounded_sv_fraction  centroid_dist_over_radius  errors_nearer_other_centroid
+         cat vs dog                      0.202            190            215                   0.393                   0.446                 0.337                  1151                0.001                      0.106                         0.590
+automobile vs truck                      0.190            197            184                   0.274                   0.523                 0.302                  1116                0.000                      0.166                         0.701
+       bird vs deer                      0.154            143            166                   0.339                   0.601                 0.410                  1050                0.038                      0.120                         0.534
+
+Over all 45 pairs: Spearman correlation between (centroid distance / class spread) and test confusion rate = -0.820 (p = 5.6e-12)
+Median centroid-distance/spread over all pairs = 0.265
+   {'method': 'kmeans', 'k': 5, 'train_silhouette': np.float32(0.0255), 'val_silhouette': np.float32(0.0273), 'val_davies_bouldin': np.float64(4.393), 'seconds': 9.1}
+   {'method': 'kmeans', 'k': 8, 'train_silhouette': np.float32(-0.003), 'val_silhouette': np.float32(-0.0029), 'val_davies_bouldin': np.float64(4.336), 'seconds': 12.4}
+   {'method': 'kmeans', 'k': 10, 'train_silhouette': np.float32(-0.0042), 'val_silhouette': np.float32(-0.0049), 'val_davies_bouldin': np.float64(4.203), 'seconds': 14.0}
+   {'method': 'kmeans', 'k': 12, 'train_silhouette': np.float32(-0.0197), 'val_silhouette': np.float32(-0.019), 'val_davies_bouldin': np.float64(4.189), 'seconds': 14.4}
+   {'method': 'kmeans', 'k': 15, 'train_silhouette': np.float32(-0.023), 'val_silhouette': np.float32(-0.0212), 'val_davies_bouldin': np.float64(4.055), 'seconds': 17.5}
+   {'method': 'kmeans', 'k': 20, 'train_silhouette': np.float32(-0.029), 'val_silhouette': np.float32(-0.0295), 'val_davies_bouldin': np.float64(4.11), 'seconds': 18.7}
+   {'method': 'gmm_diag', 'k': 5, 'train_silhouette': np.float32(-0.0765), 'val_silhouette': np.float32(-0.0738), 'val_davies_bouldin': np.float64(6.987), 'seconds': 45.0}
+   {'method': 'gmm_diag', 'k': 8, 'train_silhouette': np.float32(-0.0856), 'val_silhouette': np.float32(-0.0867), 'val_davies_bouldin': np.float64(6.697), 'seconds': 43.1}
+   {'method': 'gmm_diag', 'k': 10, 'train_silhouette': np.float32(-0.1047), 'val_silhouette': np.float32(-0.1062), 'val_davies_bouldin': np.float64(6.622), 'seconds': 46.3}
+   {'method': 'gmm_diag', 'k': 12, 'train_silhouette': np.float32(-0.0928), 'val_silhouette': np.float32(-0.0934), 'val_davies_bouldin': np.float64(6.11), 'seconds': 38.6}
+   {'method': 'gmm_diag', 'k': 15, 'train_silhouette': np.float32(-0.1013), 'val_silhouette': np.float32(-0.1061), 'val_davies_bouldin': np.float64(6.072), 'seconds': 67.9}
+   {'method': 'gmm_diag', 'k': 20, 'train_silhouette': np.float32(-0.1056), 'val_silhouette': np.float32(-0.108), 'val_davies_bouldin': np.float64(5.859), 'seconds': 69.7}
+=== Q4(c) clustering model selection (label-free: validation silhouette) ===
+  method  k  train_silhouette  val_silhouette  val_davies_bouldin  seconds
+  kmeans  5            0.0255          0.0273               4.393      9.1
+  kmeans  8           -0.0030         -0.0029               4.336     12.4
+  kmeans 10           -0.0042         -0.0049               4.203     14.0
+  kmeans 12           -0.0197         -0.0190               4.189     14.4
+  kmeans 15           -0.0230         -0.0212               4.055     17.5
+  kmeans 20           -0.0290         -0.0295               4.110     18.7
+gmm_diag  5           -0.0765         -0.0738               6.987     45.0
+gmm_diag  8           -0.0856         -0.0867               6.697     43.1
+gmm_diag 10           -0.1047         -0.1062               6.622     46.3
+gmm_diag 12           -0.0928         -0.0934               6.110     38.6
+gmm_diag 15           -0.1013         -0.1061               6.072     67.9
+gmm_diag 20           -0.1056         -0.1080               5.859     69.7
+
+SELECTED clustering (validation silhouette only): kmeans with k = 5
+TEST ARI = 0.0434 | TEST NMI = 0.0716
+Reference (not used for selection): KMeans k=10 -> ARI 0.0679, NMI 0.1181
+=== Q4(c) test cluster-to-class contingency table (rows = clusters) ===
+ cluster  airplane  automobile  bird  cat  deer  dog  frog  horse  ship  truck
+       0       234         165   216  241   245  202   155    306   116    164
+       1       365         116   138   95    43   68    68     73   145    114
+       2       239         307   116  115   103   72    69    256   523    519
+       3        46         192   223  215   282  166   369    130    39     83
+       4       116         220   307  334   327  492   339    235   177    120
+
+=== Q4(c) per-class SVM recall vs cluster-majority recall ===
+     class  svm_recall  cluster_majority_recall  svm_minus_cluster
+  airplane       0.535                    0.365              0.170
+automobile       0.586                    0.000              0.586
+      bird       0.357                    0.000              0.357
+       cat       0.319                    0.000              0.319
+      deer       0.380                    0.000              0.380
+       dog       0.388                    0.492             -0.104
+      frog       0.497                    0.369              0.128
+     horse       0.467                    0.306              0.161
+      ship       0.611                    0.523              0.088
+     truck       0.548                    0.000              0.548
+
+Spearman correlation over all 45 pairs between SVM confusion rate and cluster overlap = 0.721 (p = 2.27e-08)
+=== Q4(c) pairs the clustering merges but the SVM separates ===
+              pair  svm_confusion_rate  cluster_overlap_cosine  gap_clusterRank_minus_svmRank
+automobile vs deer               0.019                   0.851                          0.467
+     ship vs truck               0.058                   0.988                          0.422
+     horse vs ship               0.016                   0.798                          0.400
+
+=== Q4(c) pairs the SVM confuses but the clustering separates ===
+            pair  svm_confusion_rate  cluster_overlap_cosine  gap_clusterRank_minus_svmRank
+airplane vs ship               0.134                   0.763                         -0.533
+airplane vs bird               0.074                   0.724                         -0.389
+    dog vs truck               0.032                   0.464                         -0.311
+
+Wrote results/results_summary.txt, requirements.txt, README.md
+Done. Download these folders/files: figures/, results/, logs/, requirements.txt, README.md, ML_Assignment3.ipynb
+p=0.5: accuracy on random-labelled images w.r.t. their TRUE label peaks at 0.350 in epoch 3; memorisation overtakes it in epoch 7; validation peaks at 0.364 in epoch 3 and ends at 0.296.
+p=1.0: accuracy on random-labelled images w.r.t. their TRUE label peaks at 0.115 in epoch 149; memorisation overtakes it in epoch 1; validation peaks at 0.118 in epoch 149 and ends at 0.109.
